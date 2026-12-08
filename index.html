@@ -265,6 +265,26 @@ const URL_WEBAPP = 'https://script.google.com/macros/s/AKfycbwXdPcgGLDhbdGdhdcpI
   if (location.search && (ler() || qs.get('acesso') === 'sair')) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* mantém o endereço */ } }
 
   document.getElementById('link').href = destino;
+
+  /* Depois do login, a tela de acesso avisa por mensagem (a navegação da janela principal,
+     feita fora do clique, é bloqueada pelo navegador). Só aceita mensagens do conteúdo do
+     Apps Script e sessões no formato do Kit Acesso. */
+  window.addEventListener('message', ev => {
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(ev.origin)) return;
+    const d = ev.data || {};
+    if (d.tipo === 'acesso-sessao' && typeof d.url === 'string') {
+      let s = null;
+      try { s = new URL(d.url).searchParams.get('sessao'); } catch (e) { return; }
+      if (!s || !/^[\w-]{30,120}$/.test(s)) return;
+      gravar(s);
+      app.src = URL_WEBAPP + '?sessao=' + encodeURIComponent(s);
+      document.getElementById('link').href = app.src;
+    } else if (d.tipo === 'acesso-entrada') {
+      gravar(null);
+      app.src = URL_WEBAPP;
+      document.getElementById('link').href = URL_WEBAPP;
+    }
+  });
   app.addEventListener('load', () => {
     abertura.classList.add('fora');
     reserva.classList.remove('oculto');
