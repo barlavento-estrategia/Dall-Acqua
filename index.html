@@ -260,10 +260,21 @@ const URL_WEBAPP = 'https://script.google.com/macros/s/AKfycbwXdPcgGLDhbdGdhdcpI
   /* Cada tela da plataforma tem um endereço: /servicos, /protocolos, /parametros…
      O 404.html (cópia desta página) atende esses endereços no GitHub Pages. */
   const rotaAtual = () => { const r = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase(); return /^[a-z-]{1,40}$/.test(r) ? r : ''; };
+  /* Tema claro/escuro escolhido na plataforma: a moldura usa o mesmo e repassa ao web app. */
+  const TEMA_CHAVE = 'dallacqua_tema';
+  const lerTema = () => { try { return localStorage.getItem(TEMA_CHAVE); } catch (e) { return null; } };
+  const aplicarTema = t => {
+    const r = document.documentElement;
+    if (t === 'claro') r.setAttribute('data-theme', 'light');
+    else if (t === 'escuro') r.setAttribute('data-theme', 'dark');
+    else r.removeAttribute('data-theme');
+  };
+  aplicarTema(lerTema());
   const montar = (sessao, extra) => {
     const q = new URLSearchParams(extra || '');
     if (sessao) q.set('sessao', sessao);
     if (rotaAtual()) q.set('tela', rotaAtual());
+    if (lerTema()) q.set('tema', lerTema());
     return URL_WEBAPP + (q.toString() ? '?' + q.toString() : '');
   };
   const qs = new URLSearchParams(location.search);
@@ -292,6 +303,9 @@ const URL_WEBAPP = 'https://script.google.com/macros/s/AKfycbwXdPcgGLDhbdGdhdcpI
       gravar(null);
       app.src = montar(null);
       document.getElementById('link').href = app.src;
+    } else if (d.tipo === 'tema' && ['auto', 'claro', 'escuro'].includes(d.tema)) {
+      try { localStorage.setItem(TEMA_CHAVE, d.tema); } catch (e) { /* sem armazenamento */ }
+      aplicarTema(d.tema);
     } else if (d.tipo === 'rota' && typeof d.tela === 'string' && /^[a-z-]{0,40}$/.test(d.tela)) {
       const caminho = '/' + d.tela;
       if (caminho !== location.pathname) { try { history.pushState({ tela: d.tela }, '', caminho); } catch (e) { /* mantém o endereço */ } }
